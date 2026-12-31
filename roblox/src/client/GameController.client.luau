@@ -27,6 +27,7 @@ local VillageView = require(script.Parent.view.VillageView)
 local HudView = require(script.Parent.view.HudView)
 local AchievementsView = require(script.Parent.view.AchievementsView)
 local BoardInput = require(script.Parent.BoardInput)
+local Scenery = require(script.Parent.Scenery)
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -35,6 +36,9 @@ local playerGui = player:WaitForChild("PlayerGui")
 local camera = workspace.CurrentCamera
 camera.CameraType = Enum.CameraType.Scriptable
 camera.CFrame = CFrame.lookAt(Vector3.new(0, 34, 64), Vector3.new(0, 6, 16))
+
+-- --- stylized-cozy lighting + post-processing (auto-scales by device) -------
+Scenery.setup()
 
 -- --- persistence seam: client store backed by the server -------------------
 local remotes = Remotes.client()

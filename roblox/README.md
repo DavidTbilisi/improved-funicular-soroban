@@ -86,3 +86,40 @@ luau-analyze src/shared/game/GameSession.luau
   with `null`).
 - **Out of scope.** The other trainer modes, the full 19-rod board, and the
   read-aloud/TTS features are not part of this port.
+
+## Graphics / visual style
+
+The scene uses a **stylized-cozy lighting + post-processing pass**
+(`src/client/Scenery.luau`, wired from `GameController`). This is the
+*lighting and post* layer only — it does **not** change the board/village Part
+materials. Roblox has a managed renderer (no custom shaders), so the requested
+rendering techniques map onto engine features like this:
+
+| Technique | In this pass | How |
+|---|---|---|
+| Soft directional shadows | ✅ | Future lighting + `ShadowSoftness` |
+| Ambient occlusion | ✅ | Future lighting's contact shadows (engine) |
+| Volumetric fog | ✅ | `Atmosphere` (haze/glare/decay) + `SunRaysEffect` |
+| Emissive bloom | ✅ | `BloomEffect` (soft threshold) |
+| ACES filmic tone mapping | ✅ approx | Future tonemapper + `ColorCorrectionEffect` |
+| Planar reflections | ~ | `EnvironmentSpecularScale` (image-based, not true planar) |
+| Normal / roughness mapping | ~ free | built-in materials carry some detail under Future lighting |
+| Procedural noise | — | deferred (a materials/scene concern) |
+| Subsurface scattering | ✖ | not native to Roblox |
+| Water caustics | ✖ | not native to Roblox |
+| Fresnel effect | ✖ | no direct property |
+
+`Lighting.Technology` is baked to **Future** in `default.project.json` (with a
+guarded runtime fallback in `Scenery.luau`).
+
+**Quality auto-scales.** A tier is chosen from the device at startup — desktop →
+**High** (Future soft shadows, full atmosphere, bloom, color grade, sun rays),
+mobile/console → **Medium** (ShadowMap, lighter effects), and a lightweight FPS
+watchdog drops one tier once if the frame rate stays low (**Low** disables
+shadows and post-effects). `Scenery.setQuality("High"|"Medium"|"Low")` and
+`Scenery.setAuto()` let a HUD control override it.
+
+**Deferred (a future "materials pass").** Changing Part materials/colors, custom
+PBR normal/roughness textures (`SurfaceAppearance`, needs uploaded image
+assets), Terrain water (for real reflections/caustics), and Fresnel/SSS fakes
+were intentionally left out of this pass.
