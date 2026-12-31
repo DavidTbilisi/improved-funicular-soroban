@@ -51,6 +51,40 @@ function Effects.pop(part, scale, seconds)
   up:Play()
 end
 
+-- A quick scale "pop" for a Model (grow then settle), the multi-part sibling of
+-- `pop`. Uses Model:ScaleTo so every part of the building scales together.
+function Effects.popModel(model, scale, seconds)
+  if not alive(model) or not model:IsA("Model") then
+    return
+  end
+  scale = scale or 1.2
+  seconds = seconds or 0.18
+  local base = model:GetAttribute("baseScale") or model:GetScale()
+  model:SetAttribute("baseScale", base)
+  local proxy = Instance.new("NumberValue")
+  proxy.Value = base
+  proxy.Changed:Connect(function(v)
+    if alive(model) then
+      model:ScaleTo(v)
+    end
+  end)
+  local up = TweenService:Create(
+    proxy, TweenInfo.new(seconds, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+    { Value = base * scale }
+  )
+  up.Completed:Connect(function()
+    local down = TweenService:Create(
+      proxy, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+      { Value = base }
+    )
+    down.Completed:Connect(function()
+      proxy:Destroy()
+    end)
+    down:Play()
+  end)
+  up:Play()
+end
+
 -- Float a bit of text (e.g. "+12 🧮") upward from a world position and fade it.
 function Effects.floatLabel(text, worldPos, color)
   local part = Instance.new("Part")

@@ -89,25 +89,25 @@ luau-analyze src/shared/game/GameSession.luau
 
 ## Graphics / visual style
 
-The scene uses a **stylized-cozy lighting + post-processing pass**
-(`src/client/Scenery.luau`, wired from `GameController`). This is the
-*lighting and post* layer only — it does **not** change the board/village Part
-materials. Roblox has a managed renderer (no custom shaders), so the requested
-rendering techniques map onto engine features like this:
+The scene is built in two passes. The **lighting + post-processing pass**
+(`src/client/Scenery.luau`, wired from `GameController`) sets the mood; the
+**materials pass** (`src/client/view/VillageView.luau` + `BoardView.luau`) gives
+the geometry character. Roblox has a managed renderer (no custom shaders), so
+the requested rendering techniques map onto engine features like this:
 
-| Technique | In this pass | How |
+| Technique | Status | How |
 |---|---|---|
 | Soft directional shadows | ✅ | Future lighting + `ShadowSoftness` |
 | Ambient occlusion | ✅ | Future lighting's contact shadows (engine) |
 | Volumetric fog | ✅ | `Atmosphere` (haze/glare/decay) + `SunRaysEffect` |
-| Emissive bloom | ✅ | `BloomEffect` (soft threshold) |
+| Emissive bloom | ✅ | `BloomEffect` + Glass lantern accents w/ `PointLight` |
 | ACES filmic tone mapping | ✅ approx | Future tonemapper + `ColorCorrectionEffect` |
-| Planar reflections | ~ | `EnvironmentSpecularScale` (image-based, not true planar) |
-| Normal / roughness mapping | ~ free | built-in materials carry some detail under Future lighting |
-| Procedural noise | — | deferred (a materials/scene concern) |
-| Subsurface scattering | ✖ | not native to Roblox |
-| Water caustics | ✖ | not native to Roblox |
-| Fresnel effect | ✖ | no direct property |
+| Normal / roughness mapping | ✅ built-in | built-in materials (Wood/Brick/Slate/Marble/Metal…) carry PBR detail — no uploaded textures |
+| Procedural noise | ✅ | `math.noise` varies per-plot grass tint + per-building color/rotation |
+| Planar reflections | ✅ approx | reflective pond + `Reflectance` on beads/metal/water under Future SSR |
+| Water caustics | ✅ faked | animated shimmer (reflectance/color) on the pond |
+| Fresnel effect | ✅ faked | `Highlight` rim on the focused rod |
+| Subsurface scattering | ~ faked | translucent `Glass` lanterns backlit by a `PointLight` |
 
 `Lighting.Technology` is baked to **Future** in `default.project.json` (with a
 guarded runtime fallback in `Scenery.luau`).
@@ -119,7 +119,12 @@ watchdog drops one tier once if the frame rate stays low (**Low** disables
 shadows and post-effects). `Scenery.setQuality("High"|"Medium"|"Low")` and
 `Scenery.setAuto()` let a HUD control override it.
 
-**Deferred (a future "materials pass").** Changing Part materials/colors, custom
-PBR normal/roughness textures (`SurfaceAppearance`, needs uploaded image
-assets), Terrain water (for real reflections/caustics), and Fresnel/SSS fakes
-were intentionally left out of this pass.
+**Materials pass.** Each building is a small `Model` (built-in-material body +
+a gable roof or a shrine torii + optional lantern/well-water accent) instead of
+a flat box, with procedural per-cell tint/rotation. A decorative reflective pond
+sits beside the grid (off the plots, so placement is untouched). See the
+`BUILDING_STYLE` table in `VillageView.luau` to retune materials/colors.
+
+**Still deferred.** True *custom* PBR texture maps (`SurfaceAppearance` with
+uploaded normal/roughness images) and real subsurface scattering are not done
+here — the first needs image-asset uploads, the second isn't native to Roblox.

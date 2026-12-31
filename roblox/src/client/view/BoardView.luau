@@ -15,9 +15,6 @@
 local Config = if script
   then require(game:GetService("ReplicatedStorage").SorobanVillage.domain.Config)
   else require("../../shared/domain/Config")
-local Rod = if script
-  then require(game:GetService("ReplicatedStorage").SorobanVillage.domain.Rod)
-  else require("../../shared/domain/Rod")
 local Faces = if script
   then require(game:GetService("ReplicatedStorage").SorobanVillage.domain.Faces)
   else require("../../shared/domain/Faces")
@@ -128,6 +125,7 @@ end
 function BoardView:_buildColumn(c)
   -- Rod post
   local rod = newPart("Rod_" .. c.kind .. c.idx, Vector3.new(0.16, 9.2, 0.16), COLOR_ROD, self.model, Enum.Material.Metal)
+  rod.Reflectance = 0.12
   rod.CFrame = self:_at(c.x, -1.1, 0)
   self.rods[c.kind][c.idx] = rod
 
@@ -151,6 +149,7 @@ function BoardView:_buildColumn(c)
 
   -- Heaven bead
   local heaven = newPart("Heaven", BEAD_SIZE, COLOR_HEAVEN, self.model)
+  heaven.Reflectance = 0.08 -- catch Future env reflections (glossy lacquer look)
   heaven.CFrame = self:_at(c.x, HEAVEN_UP_Y, 0)
   self:_wireClick(heaven, function()
     self.onFocusRod(c.kind, c.idx)
@@ -161,6 +160,7 @@ function BoardView:_buildColumn(c)
   local earths = {}
   for b = 0, 3 do
     local bead = newPart("Earth" .. b, BEAD_SIZE, COLOR_EARTH, self.model)
+    bead.Reflectance = 0.08
     bead.CFrame = self:_at(c.x, EARTH_INACTIVE_Y - b * EARTH_STEP, 0)
     self:_wireClick(bead, function()
       self.onFocusRod(c.kind, c.idx)
@@ -226,6 +226,18 @@ function BoardView:setFocus(kind, idx)
   local r = self.rods[kind] and self.rods[kind][idx]
   if r then
     r.Color = COLOR_ROD_FOCUS
+    -- Fresnel-ish rim glow: one reused Highlight parented to the focused rod.
+    if not self.focusHighlight then
+      local hl = Instance.new("Highlight")
+      hl.Name = "FocusRim"
+      hl.FillTransparency = 1 -- outline only, so it reads as a rim light
+      hl.OutlineColor = COLOR_ROD_FOCUS
+      hl.OutlineTransparency = 0.15
+      hl.DepthMode = Enum.HighlightDepthMode.Occluded
+      self.focusHighlight = hl
+    end
+    self.focusHighlight.Adornee = r
+    self.focusHighlight.Parent = r
     Effects.pop(r, 1.08, 0.12)
   end
 end
